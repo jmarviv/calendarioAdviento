@@ -236,6 +236,35 @@
     to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
   }
 
+
+  /* ---------- Elfo ---------- */
+  .calendario { position: relative; z-index: 2; }
+  .elfo {
+    position: fixed; z-index: 15; left: 0; top: 0;
+    width: var(--elfo-ancho); pointer-events: none;
+    --elfo-ancho: clamp(90px, 26vw, 150px);
+  }
+  .elfo img {
+    display: block; width: 100%; height: auto; pointer-events: auto; cursor: pointer;
+    filter: drop-shadow(0 6px 8px rgba(0,0,0,.45));
+    -webkit-user-drag: none; user-select: none;
+  }
+  .elfo .cuerda {
+    position: absolute; left: 50%; bottom: 96%; width: 4px; height: 120vh; margin-left: -2px;
+    background: repeating-linear-gradient(0deg, #fff 0 8px, #e3001b 8px 16px);
+    box-shadow: 0 0 4px rgba(0,0,0,.4);
+  }
+  .elfo.detras { position: absolute; z-index: -1; }
+  .bocadillo {
+    position: absolute; bottom: 88%; left: 50%; white-space: nowrap;
+    background: #fff; color: #e3001b; font-weight: 700; font-size: .95rem;
+    padding: 6px 10px; border-radius: 14px; border: 3px solid #009a3e;
+    transform: translateX(-50%); pointer-events: none;
+    animation: aparece .4s cubic-bezier(.3,1.6,.5,1);
+  }
+  .bocadillo.der { left: auto; right: 60%; transform: none; }
+  .bocadillo.izq { left: 60%; transform: none; }
+
   footer { text-align: center; margin-top: 28px; font-weight: 700; text-shadow: 2px 2px 0 #0b3d1a; padding: 0 16px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -424,6 +453,149 @@
       s.style.opacity = .5 + Math.random() * .5;
       s.style.setProperty("--deriva", (Math.random() - .5) * 120 + "px");
       document.body.appendChild(s);
+    }
+
+
+    // ================= ELFO HACIENDO EL TONTO =================
+    const ELFO = "elfo.png";
+    const frases = ["¡Jo jo jo!", "¿Ya has abierto la de hoy?", "¡Sin trampas, eh! 👀", "¡Holiii!", "¡Feliz Navidad! 🎄",
+      "¡Me aburro!", "¿Me has visto? 🙈", "¡Más purpurina!", "Tralarí tralará 🎶", "¡Te estoy vigilando!"];
+    const azar = (a, b) => a + Math.random() * (b - a);
+    const frase = () => frases[Math.floor(Math.random() * frases.length)];
+    const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+    let elfoOcupado = false;
+
+    function crearElfo(conCuerda) {
+      const el = document.createElement("div");
+      el.className = "elfo";
+      el.innerHTML = (conCuerda ? '<div class="cuerda"></div>' : "") + '<img src="' + ELFO + '" alt="Elfo" draggable="false">';
+      el.querySelector("img").addEventListener("click", (e) => { e.stopPropagation(); cosquillas(el); });
+      return el;
+    }
+    function hablar(el, texto, lado, ms = 1800) {
+      const b = document.createElement("div");
+      b.className = "bocadillo" + (lado ? " " + lado : "");
+      b.textContent = texto || frase();
+      el.appendChild(b);
+      setTimeout(() => b.remove(), ms);
+    }
+    function cosquillas(el) {
+      const img = el.querySelector("img");
+      img.animate([{ transform: "scale(1) rotate(0)" }, { transform: "scale(1.2) rotate(-15deg)" },
+        { transform: "scale(.9) rotate(15deg)" }, { transform: "scale(1) rotate(0)" }], { duration: 500 });
+      hablar(el, ["¡Jiji, cosquillas!", "¡Eh, no me toques!", "¡Ay!", "¡Otra vez no! 😂"][Math.floor(Math.random() * 4)]);
+    }
+    const anim = (el, frames, opts) => el.animate(frames, Object.assign({ fill: "forwards" }, opts)).finished;
+
+    // 1) Baja por una cuerda, se balancea y vuelve a subir
+    async function cuerda() {
+      const el = crearElfo(true);
+      el.style.left = azar(5, 70) + "vw";
+      el.style.transformOrigin = "50% -100vh";
+      document.body.appendChild(el);
+      const h = el.offsetHeight || 220;
+      const abajo = azar(25, 45) + "vh";
+      await anim(el, [{ transform: "translateY(" + -h * 1.2 + "px)" }, { transform: "translateY(" + abajo + ")" }],
+        { duration: 1800, easing: "cubic-bezier(.3,1.4,.6,1)" });
+      hablar(el, null, "", 2200);
+      await anim(el, [
+        { transform: "translateY(" + abajo + ") rotate(0deg)" }, { transform: "translateY(" + abajo + ") rotate(8deg)" },
+        { transform: "translateY(" + abajo + ") rotate(-8deg)" }, { transform: "translateY(" + abajo + ") rotate(5deg)" },
+        { transform: "translateY(" + abajo + ") rotate(0deg)" }], { duration: 2400, easing: "ease-in-out" });
+      await anim(el, [{ transform: "translateY(" + abajo + ")" }, { transform: "translateY(" + abajo + ") scaleY(.9)" },
+        { transform: "translateY(" + -h * 1.4 + "px)" }], { duration: 900, easing: "ease-in" });
+      el.remove();
+    }
+
+    // 2) Se asoma por un lado de la pantalla
+    async function asomarse() {
+      const el = crearElfo(false);
+      const izq = Math.random() < .5;
+      el.style.top = azar(30, 65) + "vh";
+      el.style.left = izq ? "0" : "auto";
+      el.style.right = izq ? "auto" : "0";
+      document.body.appendChild(el);
+      const giro = izq ? 35 : -35;
+      const fuera = izq ? "-110%" : "110%", medio = izq ? "-35%" : "35%";
+      await anim(el, [{ transform: `translateX(${fuera}) rotate(${giro}deg)` }, { transform: `translateX(${medio}) rotate(${giro}deg)` }],
+        { duration: 700, easing: "ease-out" });
+      hablar(el, null, izq ? "izq" : "der");
+      await anim(el, [{ transform: `translateX(${medio}) rotate(${giro}deg)` }, { transform: `translateX(${medio}) rotate(${giro * .6}deg)` },
+        { transform: `translateX(${medio}) rotate(${giro}deg)` }, { transform: `translateX(${medio}) rotate(${giro * .6}deg)` },
+        { transform: `translateX(${medio}) rotate(${giro}deg)` }], { duration: 1800 });
+      await anim(el, [{ transform: `translateX(${medio}) rotate(${giro}deg)` }, { transform: `translateX(${fuera}) rotate(${giro}deg)` }],
+        { duration: 300, easing: "ease-in" });
+      el.remove();
+    }
+
+    // 3) Cruza la pantalla dando saltitos
+    async function paseo() {
+      const el = crearElfo(false);
+      const haciaDcha = Math.random() < .5;
+      el.style.top = "auto"; el.style.bottom = "0";
+      document.body.appendChild(el);
+      const w = el.offsetWidth || 130, W = window.innerWidth;
+      const ini = haciaDcha ? -w : W, fin = haciaDcha ? W : -w;
+      const giro = haciaDcha ? 1 : -1;
+      const frames = [];
+      const pasos = 10;
+      for (let i = 0; i <= pasos; i++) {
+        const x = ini + (fin - ini) * i / pasos;
+        frames.push({ transform: `translateX(${x}px) translateY(${i % 2 ? -40 : 0}px) scaleX(${giro}) rotate(${i % 2 ? 6 : -6}deg)` });
+      }
+      const a = el.animate(frames, { duration: 5000, fill: "forwards" });
+      setTimeout(() => hablar(el, "¡Tralarí tralará! 🎶", "", 1600), 2000);
+      await a.finished;
+      el.remove();
+    }
+
+    // 4) Sale de golpe desde abajo dando una vuelta
+    async function sorpresa() {
+      const el = crearElfo(false);
+      el.style.top = "auto"; el.style.bottom = "0";
+      el.style.left = azar(10, 70) + "vw";
+      document.body.appendChild(el);
+      await anim(el, [{ transform: "translateY(110%) rotate(0)" }, { transform: "translateY(-30%) rotate(360deg)" },
+        { transform: "translateY(0) rotate(360deg)" }], { duration: 1100, easing: "cubic-bezier(.2,1.4,.5,1)" });
+      hablar(el, "¡SORPRESAAA! 🎉");
+      await esperar(1600);
+      await anim(el, [{ transform: "translateY(0) rotate(360deg)" }, { transform: "translateY(110%) rotate(360deg)" }],
+        { duration: 500, easing: "ease-in" });
+      el.remove();
+    }
+
+    // 5) Se asoma por detrás de los regalos
+    async function detras() {
+      const cont = $("calendario");
+      const el = crearElfo(false);
+      el.classList.add("detras");
+      el.style.top = "0";
+      el.style.left = azar(10, 65) + "%";
+      cont.appendChild(el);
+      await anim(el, [{ transform: "translateY(10%)" }, { transform: "translateY(-75%)" }], { duration: 900, easing: "cubic-bezier(.3,1.5,.6,1)" });
+      hablar(el, ["¡Cucú!", "¿Qué habrá aquí dentro?", "¡No mires! 🙈"][Math.floor(Math.random() * 3)]);
+      await anim(el, [{ transform: "translateY(-75%) rotate(0)" }, { transform: "translateY(-75%) rotate(-10deg)" },
+        { transform: "translateY(-75%) rotate(10deg)" }, { transform: "translateY(-75%) rotate(0)" }], { duration: 1500 });
+      await anim(el, [{ transform: "translateY(-75%)" }, { transform: "translateY(10%)" }], { duration: 500, easing: "ease-in" });
+      el.remove();
+    }
+
+    const numeritos = [cuerda, asomarse, paseo, sorpresa, detras];
+    let ultimo = -1;
+    async function siguienteNumerito() {
+      if (!document.hidden && !elfoOcupado && !$("velo").classList.contains("visible")) {
+        elfoOcupado = true;
+        let i; do { i = Math.floor(Math.random() * numeritos.length); } while (i === ultimo);
+        ultimo = i;
+        try { await numeritos[i](); } catch (e) {}
+        elfoOcupado = false;
+      }
+      setTimeout(siguienteNumerito, azar(4000, 9000));
+    }
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const precarga = new Image();
+      precarga.onload = () => setTimeout(siguienteNumerito, 1500);
+      precarga.src = ELFO;
     }
 
     // Música: Jingle Bells en bucle con sonido de juguete (Web Audio)
