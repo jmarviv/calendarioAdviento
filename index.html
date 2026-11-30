@@ -98,10 +98,10 @@
   /* ---------- Rejilla de casillas ---------- */
   .calendario {
     display: grid; gap: 12px;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr); gap: 8px;
     max-width: 760px; margin: 20px auto 0; padding: 0 16px;
   }
-  @media (min-width: 640px) { .calendario { grid-template-columns: repeat(6, 1fr); gap: 16px; } }
+  @media (min-width: 640px) { .calendario { gap: 16px; } }
 
   .casilla {
     position: relative; aspect-ratio: 1; perspective: 600px;
@@ -141,7 +141,7 @@
   .numero {
     position: relative; z-index: 1;
     font-family: "Mountains of Christmas", cursive;
-    font-size: clamp(1.6rem, 7vw, 2.4rem); color: #fff;
+    font-size: clamp(1.3rem, 6vw, 2.4rem); color: #fff;
     background: var(--rojo); border: 3px solid var(--oro);
     width: 1.9em; height: 1.9em; border-radius: 50%;
     display: grid; place-items: center;
@@ -268,12 +268,14 @@
       const v = (t) => Number(partes.find((p) => p.type === t).value);
       return { anio: v("year"), mes: v("month"), dia: v("day") };
     }
-    // Último día que se puede abrir (0 = ninguno, 24 = todos)
+    // Último día que se puede abrir (0 = ninguno, 25 = todos)
+    const TOTAL = 25;
     function ultimoDiaAbrible() {
+      if (C.abrirTodas) return TOTAL;
       const h = hoyEnEspana();
-      if (h.anio > C.anio || (h.anio === C.anio && h.mes === 12 && h.dia > 24)) return 24;
+      if (h.anio > C.anio || (h.anio === C.anio && h.mes === 12 && h.dia > TOTAL)) return TOTAL;
       if (h.anio === C.anio && h.mes === 12) return h.dia;
-      if (h.anio > C.anio) return 24;
+      if (h.anio > C.anio) return TOTAL;
       return 0;
     }
 
@@ -292,7 +294,7 @@
     }
 
     // Orden desordenado (fijo) como en un calendario de verdad
-    const orden = [7, 19, 2, 13, 24, 10, 4, 16, 21, 1, 11, 18, 6, 23, 9, 14, 3, 20, 12, 8, 17, 5, 22, 15];
+    const orden = [7, 19, 2, 13, 24, 10, 4, 16, 21, 1, 11, 18, 25, 6, 23, 9, 14, 3, 20, 12, 8, 17, 5, 22, 15];
     const limite = ultimoDiaAbrible();
 
     orden.forEach((n) => {

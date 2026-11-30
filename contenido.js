@@ -1,13 +1,3 @@
-Cuando lo tengas subido, avísame y compruebo que el enlace funciona.
-
-
-
-
-
-contenido.js
-JS
-hace 3 min
-2 de 2
 // =====================================================================
 //  CONTENIDO DEL CALENDARIO  (edita solo este archivo)
 // ---------------------------------------------------------------------
@@ -20,9 +10,16 @@ hace 3 min
 //    video  : ruta a un vídeo corto, p. ej. "videos/dia05.mp4"
 //  Puedes combinar: una foto + texto, un vídeo + texto, etc.
 // =====================================================================
- 
+
 window.CALENDARIO = {
   anio: 2026,
+
+  // MODO PRUEBAS
+  //   true  = se pueden abrir TODAS las casillas (para probar y toquetear)
+  //   false = solo se abre la de hoy y las de días anteriores
+  // ¡Acuérdate de ponerlo en false antes de mandarle el enlace!
+  abrirTodas: true,
+
   nombre: "mi amor",          // cómo llamarla/llamarle en la portada
   dias: {
     1:  { titulo: "¡Arranca la Navidad!", texto: "Durante 24 días vas a tener una sorpresita cada mañana.<br>Hoy solo una regla: prohibido abrir las casillas del futuro. 😇" },
@@ -48,6 +45,7 @@ window.CALENDARIO = {
     21: { titulo: "El día más corto del año", texto: "Hoy hay menos horas de luz, así que tendremos que ponerle más amor. 💡" },
     22: { titulo: "¿Nos ha tocado la lotería?", texto: "Da igual lo que salga hoy: el premio gordo ya me tocó contigo. 🎟️" },
     23: { titulo: "Último reto", texto: "Esta noche, chocolate caliente y me cuentas tu recuerdo favorito de estas navidades." },
-    24: { titulo: "¡Nochebuena! 🎄", texto: "Gracias por estos 24 días y por todos los demás.<br>Te quiero muchísimo. ¡Feliz Navidad!" }
+    24: { titulo: "¡Nochebuena! 🎄", texto: "Gracias por estos 24 días y por todos los demás.<br>Te quiero muchísimo. ¡Feliz Navidad!" },
+    25: { titulo: "¡FELIZ NAVIDAD! 🎅🎁", texto: "Sorpresa final: hoy el regalo soy yo. Todo el día para ti. ❤️" }
   }
 };
