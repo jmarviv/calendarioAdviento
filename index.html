@@ -339,7 +339,6 @@
 
   <main class="calendario" id="calendario"></main>
 
-  <footer>🎅 Una casilla al día. Las de días pasados se pueden volver a abrir. 🎅</footer>
 
 
   <div class="velo" id="velo" role="dialog" aria-modal="true">
@@ -432,9 +431,6 @@
       const limiteActual = ultimoDiaAbrible();
       if (n > limiteActual) {
         b.classList.remove("tiembla"); void b.offsetWidth; b.classList.add("tiembla");
-        const faltan = diasHasta(n);
-        mostrarAviso(burlas[Math.floor(Math.random() * burlas.length)],
-          faltan > 0 ? "Faltan " + faltan + (faltan === 1 ? " día" : " días") + " para abrir esta casilla." : "Todavía no toca.");
         return;
       }
       b.classList.remove("bloqueada");
