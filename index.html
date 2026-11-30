@@ -457,131 +457,128 @@
 
 
     // ================= ELFO HACIENDO EL TONTO =================
+    // Siempre por los bordes, nunca por el medio, y sin hablar.
     const ELFO = "elfo.png";
-    const frases = ["¡Jo jo jo!", "¿Ya has abierto la de hoy?", "¡Sin trampas, eh! 👀", "¡Holiii!", "¡Feliz Navidad! 🎄",
-      "¡Me aburro!", "¿Me has visto? 🙈", "¡Más purpurina!", "Tralarí tralará 🎶", "¡Te estoy vigilando!"];
     const azar = (a, b) => a + Math.random() * (b - a);
-    const frase = () => frases[Math.floor(Math.random() * frases.length)];
     const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-    let elfoOcupado = false;
-
-    function crearElfo(conCuerda) {
-      const el = document.createElement("div");
-      el.className = "elfo";
-      el.innerHTML = (conCuerda ? '<div class="cuerda"></div>' : "") + '<img src="' + ELFO + '" alt="Elfo" draggable="false">';
-      el.querySelector("img").addEventListener("click", (e) => { e.stopPropagation(); cosquillas(el); });
-      return el;
-    }
-    function hablar(el, texto, lado, ms = 1800) {
-      const b = document.createElement("div");
-      b.className = "bocadillo" + (lado ? " " + lado : "");
-      b.textContent = texto || frase();
-      el.appendChild(b);
-      setTimeout(() => b.remove(), ms);
-    }
-    function cosquillas(el) {
-      const img = el.querySelector("img");
-      img.animate([{ transform: "scale(1) rotate(0)" }, { transform: "scale(1.2) rotate(-15deg)" },
-        { transform: "scale(.9) rotate(15deg)" }, { transform: "scale(1) rotate(0)" }], { duration: 500 });
-      hablar(el, ["¡Jiji, cosquillas!", "¡Eh, no me toques!", "¡Ay!", "¡Otra vez no! 😂"][Math.floor(Math.random() * 4)]);
-    }
     const anim = (el, frames, opts) => el.animate(frames, Object.assign({ fill: "forwards" }, opts)).finished;
 
-    // 1) Baja por una cuerda, se balancea y vuelve a subir
+    function crearElfo(conCuerda, izq) {
+      const el = document.createElement("div");
+      el.className = "elfo";
+      el.innerHTML = (conCuerda ? '<div class="cuerda"></div>' : "") + '<img src="' + ELFO + '" alt="" draggable="false">';
+      if (izq !== undefined) { el.style.left = izq ? "0" : "auto"; el.style.right = izq ? "auto" : "0"; }
+      el.querySelector("img").addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.target.animate([{ transform: "scale(1) rotate(0)" }, { transform: "scale(1.25) rotate(-20deg)" },
+          { transform: "scale(.85) rotate(20deg)" }, { transform: "scale(1) rotate(0)" }], { duration: 500 });
+      });
+      return el;
+    }
+
+    // 1) Baja por una cuerda pegado a un lado, se columpia y vuelve a subir
     async function cuerda() {
-      const el = crearElfo(true);
-      el.style.left = azar(5, 70) + "vw";
-      el.style.transformOrigin = "50% -100vh";
+      const izq = Math.random() < .5;
+      const el = crearElfo(true, izq);
+      el.style.transformOrigin = "50% -60vh";
       document.body.appendChild(el);
       const h = el.offsetHeight || 220;
-      const abajo = azar(25, 45) + "vh";
-      await anim(el, [{ transform: "translateY(" + -h * 1.2 + "px)" }, { transform: "translateY(" + abajo + ")" }],
-        { duration: 1800, easing: "cubic-bezier(.3,1.4,.6,1)" });
-      hablar(el, null, "", 2200);
-      await anim(el, [
-        { transform: "translateY(" + abajo + ") rotate(0deg)" }, { transform: "translateY(" + abajo + ") rotate(8deg)" },
-        { transform: "translateY(" + abajo + ") rotate(-8deg)" }, { transform: "translateY(" + abajo + ") rotate(5deg)" },
-        { transform: "translateY(" + abajo + ") rotate(0deg)" }], { duration: 2400, easing: "ease-in-out" });
-      await anim(el, [{ transform: "translateY(" + abajo + ")" }, { transform: "translateY(" + abajo + ") scaleY(.9)" },
-        { transform: "translateY(" + -h * 1.4 + "px)" }], { duration: 900, easing: "ease-in" });
+      const x = izq ? "-30%" : "30%";
+      const abajo = azar(25, 50) + "vh";
+      const t = (y, r = 0) => ({ transform: `translateX(${x}) translateY(${y}) rotate(${r}deg)` });
+      await anim(el, [t(-h * 1.2 + "px"), t(abajo)], { duration: 1600, easing: "cubic-bezier(.3,1.4,.6,1)" });
+      await anim(el, [t(abajo, 0), t(abajo, 7), t(abajo, -7), t(abajo, 5), t(abajo, -3), t(abajo, 0)], { duration: 2600, easing: "ease-in-out" });
+      await anim(el, [t(abajo), t("calc(" + abajo + " + 20px)"), t(-h * 1.4 + "px")], { duration: 900, easing: "ease-in" });
       el.remove();
     }
 
-    // 2) Se asoma por un lado de la pantalla
-    async function asomarse() {
-      const el = crearElfo(false);
+    // 2) Puenting: cae cabeza abajo desde una esquina y rebota como un muelle
+    async function puenting() {
       const izq = Math.random() < .5;
-      el.style.top = azar(30, 65) + "vh";
-      el.style.left = izq ? "0" : "auto";
-      el.style.right = izq ? "auto" : "0";
+      const el = crearElfo(true, izq);
       document.body.appendChild(el);
-      const giro = izq ? 35 : -35;
-      const fuera = izq ? "-110%" : "110%", medio = izq ? "-35%" : "35%";
-      await anim(el, [{ transform: `translateX(${fuera}) rotate(${giro}deg)` }, { transform: `translateX(${medio}) rotate(${giro}deg)` }],
-        { duration: 700, easing: "ease-out" });
-      hablar(el, null, izq ? "izq" : "der");
-      await anim(el, [{ transform: `translateX(${medio}) rotate(${giro}deg)` }, { transform: `translateX(${medio}) rotate(${giro * .6}deg)` },
-        { transform: `translateX(${medio}) rotate(${giro}deg)` }, { transform: `translateX(${medio}) rotate(${giro * .6}deg)` },
-        { transform: `translateX(${medio}) rotate(${giro}deg)` }], { duration: 1800 });
-      await anim(el, [{ transform: `translateX(${medio}) rotate(${giro}deg)` }, { transform: `translateX(${fuera}) rotate(${giro}deg)` }],
-        { duration: 300, easing: "ease-in" });
+      const h = el.offsetHeight || 220;
+      const x = izq ? "-25%" : "25%";
+      // cabeza abajo: giramos solo la imagen, la cuerda sigue saliendo de arriba (de sus pies)
+      el.querySelector("img").style.transform = "rotate(180deg)";
+      const t = (y, s = 1) => ({ transform: `translateX(${x}) translateY(${y}) scaleY(${s})` });
+      await anim(el, [t(-h * 1.2 + "px"), t("55vh", 1.15), t("20vh", .9), t("42vh", 1.08), t("28vh", .95), t("36vh", 1.03), t("33vh", 1)],
+        { duration: 2600, easing: "ease-out" });
+      await esperar(900);
+      await anim(el.querySelector("img"), [{ transform: "rotate(180deg)" }, { transform: "rotate(150deg)" }, { transform: "rotate(210deg)" }, { transform: "rotate(180deg)" }], { duration: 900 });
+      await anim(el, [t("33vh"), t(-h * 1.4 + "px")], { duration: 700, easing: "ease-in" });
       el.remove();
     }
 
-    // 3) Cruza la pantalla dando saltitos
-    async function paseo() {
-      const el = crearElfo(false);
-      const haciaDcha = Math.random() < .5;
-      el.style.top = "auto"; el.style.bottom = "0";
+    // 3) Cucú-tras: se asoma por un lado, se esconde y vuelve a asomar en otro sitio
+    async function cucuTras() {
+      const izq = Math.random() < .5;
+      const el = crearElfo(false, izq);
       document.body.appendChild(el);
-      const w = el.offsetWidth || 130, W = window.innerWidth;
-      const ini = haciaDcha ? -w : W, fin = haciaDcha ? W : -w;
-      const giro = haciaDcha ? 1 : -1;
-      const frames = [];
-      const pasos = 10;
-      for (let i = 0; i <= pasos; i++) {
-        const x = ini + (fin - ini) * i / pasos;
-        frames.push({ transform: `translateX(${x}px) translateY(${i % 2 ? -40 : 0}px) scaleX(${giro}) rotate(${i % 2 ? 6 : -6}deg)` });
+      const giro = izq ? 30 : -30;
+      const fuera = izq ? "-110%" : "110%", medio = izq ? "-45%" : "45%";
+      const t = (x, r) => ({ transform: `translateX(${x}) rotate(${r}deg)` });
+      for (let i = 0; i < 3; i++) {
+        el.style.top = azar(20, 65) + "vh";
+        await anim(el, [t(fuera, giro), t(medio, giro)], { duration: i === 2 ? 900 : 250, easing: "ease-out" });
+        await esperar(i === 2 ? 1400 : 500);
+        await anim(el, [t(medio, giro), t(fuera, giro)], { duration: 180, easing: "ease-in" });
+        await esperar(azar(300, 700));
       }
-      const a = el.animate(frames, { duration: 5000, fill: "forwards" });
-      setTimeout(() => hablar(el, "¡Tralarí tralará! 🎶", "", 1600), 2000);
-      await a.finished;
       el.remove();
     }
 
-    // 4) Sale de golpe desde abajo dando una vuelta
-    async function sorpresa() {
-      const el = crearElfo(false);
+    // 4) Trepa por el borde de la pantalla y se deja caer resbalando
+    async function trepar() {
+      const izq = Math.random() < .5;
+      const el = crearElfo(false, izq);
       el.style.top = "auto"; el.style.bottom = "0";
-      el.style.left = azar(10, 70) + "vw";
       document.body.appendChild(el);
-      await anim(el, [{ transform: "translateY(110%) rotate(0)" }, { transform: "translateY(-30%) rotate(360deg)" },
-        { transform: "translateY(0) rotate(360deg)" }], { duration: 1100, easing: "cubic-bezier(.2,1.4,.5,1)" });
-      hablar(el, "¡SORPRESAAA! 🎉");
-      await esperar(1600);
-      await anim(el, [{ transform: "translateY(0) rotate(360deg)" }, { transform: "translateY(110%) rotate(360deg)" }],
-        { duration: 500, easing: "ease-in" });
+      const x = izq ? "-40%" : "40%";
+      const r = izq ? 90 : -90;
+      const t = (y, extra = 0) => ({ transform: `translateX(${x}) translateY(${y}) rotate(${r + extra}deg)` });
+      const pasos = [];
+      for (let i = 0; i <= 8; i++) pasos.push(t(`calc(100% - ${i * 6}vh)`, i % 2 ? 8 : -8));
+      pasos[0] = t("110%");
+      await anim(el, pasos, { duration: 3200, easing: "linear" });
+      await esperar(500);
+      await anim(el, [t("calc(100% - 48vh)", 0), t("calc(100% - 48vh)", izq ? 180 : -180)], { duration: 500 });
+      await anim(el, [t("calc(100% - 48vh)", izq ? 180 : -180), t("120%", izq ? 360 : -360)], { duration: 800, easing: "ease-in" });
       el.remove();
     }
 
     // 5) Se asoma por detrás de los regalos
     async function detras() {
-      const cont = $("calendario");
       const el = crearElfo(false);
       el.classList.add("detras");
       el.style.top = "0";
-      el.style.left = azar(10, 65) + "%";
-      cont.appendChild(el);
+      el.style.left = azar(5, 70) + "%";
+      $("calendario").appendChild(el);
       await anim(el, [{ transform: "translateY(10%)" }, { transform: "translateY(-75%)" }], { duration: 900, easing: "cubic-bezier(.3,1.5,.6,1)" });
-      hablar(el, ["¡Cucú!", "¿Qué habrá aquí dentro?", "¡No mires! 🙈"][Math.floor(Math.random() * 3)]);
       await anim(el, [{ transform: "translateY(-75%) rotate(0)" }, { transform: "translateY(-75%) rotate(-10deg)" },
         { transform: "translateY(-75%) rotate(10deg)" }, { transform: "translateY(-75%) rotate(0)" }], { duration: 1500 });
-      await anim(el, [{ transform: "translateY(-75%)" }, { transform: "translateY(10%)" }], { duration: 500, easing: "ease-in" });
+      await anim(el, [{ transform: "translateY(-75%)" }, { transform: "translateY(-40%)" }, { transform: "translateY(-75%)" }], { duration: 600 });
+      await anim(el, [{ transform: "translateY(-75%)" }, { transform: "translateY(10%)" }], { duration: 400, easing: "ease-in" });
       el.remove();
     }
 
-    const numeritos = [cuerda, asomarse, paseo, sorpresa, detras];
-    let ultimo = -1;
+    // 6) Cabeza abajo desde arriba, en una esquina, mirando qué pasa
+    async function espiaArriba() {
+      const izq = Math.random() < .5;
+      const el = crearElfo(false, izq);
+      el.style.top = "0";
+      document.body.appendChild(el);
+      el.style.zIndex = 6;
+      const x = izq ? "10%" : "-10%";
+      const t = (y, r) => ({ transform: `translateX(${x}) translateY(${y}) rotate(${r}deg)` });
+      await anim(el, [t("-100%", 180), t("-45%", 180)], { duration: 800, easing: "cubic-bezier(.3,1.5,.6,1)" });
+      await anim(el, [t("-45%", 180), t("-45%", 165), t("-45%", 195), t("-45%", 170), t("-45%", 180)], { duration: 2000 });
+      await anim(el, [t("-45%", 180), t("-100%", 180)], { duration: 300, easing: "ease-in" });
+      el.remove();
+    }
+
+    const numeritos = [cuerda, puenting, cucuTras, trepar, detras, espiaArriba];
+    let ultimo = -1, elfoOcupado = false;
     async function siguienteNumerito() {
       if (!document.hidden && !elfoOcupado && !$("velo").classList.contains("visible")) {
         elfoOcupado = true;
@@ -590,7 +587,7 @@
         try { await numeritos[i](); } catch (e) {}
         elfoOcupado = false;
       }
-      setTimeout(siguienteNumerito, azar(4000, 9000));
+      setTimeout(siguienteNumerito, azar(3000, 7000));
     }
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const precarga = new Image();
