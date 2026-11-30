@@ -172,7 +172,7 @@
   .casilla.bloqueada .numero::after {
     content: "🔒"; position: absolute; font-size: .9rem; right: -10px; bottom: -6px;
   }
-  .casilla.abierta .puerta { transform: rotateY(-105deg); }
+  .casilla.abierta .puerta { transform: rotateY(-105deg); pointer-events: none; }
   .casilla.tiembla { animation: tiembla .4s; }
   @keyframes tiembla {
     20% { translate: -6px 0; } 40% { translate: 6px 0; }
@@ -209,6 +209,60 @@
     display: block; width: 100%; border-radius: 12px; border: 4px solid var(--oro); margin: 0 auto;
   }
   .tarjeta iframe { aspect-ratio: 16/9; height: auto; }
+  .tarjeta img, .tarjeta video { width: auto; max-width: 100%; max-height: 62vh; background: #000; }
+  .tarjeta p.anotacion {
+    font-family: "Mountains of Christmas", cursive; font-weight: 700;
+    font-size: 1.7rem; color: var(--verde); line-height: 1.15;
+  }
+
+  /* ---------- Bonos en forma de ticket ---------- */
+  .tarjeta.con-ticket {
+    background: none; border: 0; box-shadow: none; padding: 46px 0 0; overflow: visible;
+  }
+  .tarjeta.con-ticket .cerrar { top: 0; right: 0; }
+  .ticket {
+    display: flex; transform: rotate(-3deg);
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.5)) drop-shadow(0 0 22px rgba(255,215,0,.55));
+    --muesca: radial-gradient(circle at 0 50%, transparent 12px, #000 13px);
+  }
+  .ticket-talon, .ticket-cuerpo {
+    -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 100% 26px repeat-y,
+                  radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 100% 26px repeat-y;
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  .ticket-talon {
+    flex: 0 0 64px; background: repeating-linear-gradient(45deg, var(--rojo) 0 10px, #c00015 10px 20px);
+    color: var(--oro); font-weight: 700; letter-spacing: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+    border-right: 4px dashed #fffdf5; padding: 14px 0;
+  }
+  .ticket-talon span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 1.15rem; text-shadow: 1px 1px 0 #000; }
+  .ticket-cuerpo {
+    flex: 1; min-width: 0; padding: 18px 22px 14px;
+    background:
+      radial-gradient(circle, rgba(227,0,27,.12) 2px, transparent 3px) 0 0/14px 14px,
+      linear-gradient(135deg, #fff7c9, #ffe27a);
+    color: #6b0010; text-align: center;
+  }
+  .ticket-cabecera { margin: 0 !important; font-size: .9rem !important; font-weight: 700; letter-spacing: 2px; color: var(--verde); text-transform: uppercase; }
+  .ticket-vale {
+    font-family: "Mountains of Christmas", cursive; color: var(--rojo);
+    font-size: 2.3rem !important; margin: 2px 0 0 !important; line-height: 1 !important;
+    text-shadow: 2px 2px 0 var(--oro);
+  }
+  .ticket-texto {
+    font-weight: 700; text-transform: uppercase; font-size: 1.35rem !important; line-height: 1.25 !important;
+    margin: 10px 0 0 !important; padding: 10px 6px; border-top: 3px double var(--rojo); border-bottom: 3px double var(--rojo);
+  }
+  .ticket-numero {
+    font-family: "Courier New", monospace; font-weight: 700; color: var(--rojo);
+    font-size: clamp(3.4rem, 18vw, 5rem) !important; letter-spacing: .12em; line-height: 1 !important;
+    margin: 8px 0 0 !important; padding: 8px 0; border-top: 3px double var(--rojo); border-bottom: 3px double var(--rojo);
+    text-shadow: 3px 3px 0 var(--oro);
+  }
+  .ticket-barras { display: flex; justify-content: center; gap: 2px; height: 34px; margin: 12px 0 4px; }
+  .ticket-barras i { display: block; background: #3a0010; }
+  .ticket-letra { font-size: .7rem !important; margin: 4px 0 0 !important; opacity: .75; }
   .cerrar {
     position: absolute; top: 8px; right: 8px;
     width: 40px; height: 40px; border-radius: 50%;
@@ -391,16 +445,43 @@
     }
 
     function mostrarDia(n) {
-      const d = (C.dias && C.dias[n]) || { titulo: "¡Sorpresa!", texto: "Aquí irá algo muy especial." };
+      const d = (C.dias && C.dias[n]) || { tipo: "dato", texto: "Aquí irá algo muy especial." };
+      const tipo = d.tipo || (d.archivo && /\.(mp4|webm|mov)$/i.test(d.archivo) ? "video" : d.archivo ? "foto" : "dato");
+      if (tipo === "bono") return mostrarBono(n, d);
       let html = '<button class="cerrar" aria-label="Cerrar">✕</button>';
       html += '<p class="dia">' + n + " de diciembre</p>";
-      if (d.titulo) html += "<h2>" + escapar(d.titulo) + "</h2>";
-      if (d.imagen) html += '<img src="' + escapar(d.imagen) + '" alt="">';
-      if (d.youtube) html += '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(d.youtube) +
+      const titulos = { dato: "¿Sabías que…? 🤓", chiste: "Chiste malo del día 🙈" };
+      const titulo = d.titulo || titulos[tipo];
+      if (titulo) html += "<h2>" + escapar(titulo) + "</h2>";
+      const archivo = d.archivo || d.imagen || d.video;
+      if (tipo === "foto" && archivo) html += '<img src="' + escapar(archivo) + '" alt="">';
+      if (tipo === "video" && d.youtube) html += '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(d.youtube) +
         '" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-      if (d.video) html += '<video src="' + escapar(d.video) + '" controls playsinline></video>';
-      if (d.texto) html += "<p>" + d.texto + "</p>"; // el texto admite <br> y emojis
+      else if (tipo === "video" && archivo) html += '<video src="' + escapar(archivo) + '" controls playsinline preload="metadata"></video>';
+      if (d.texto) html += '<p class="' + (tipo === "foto" || tipo === "video" ? "anotacion" : "") + '">' + d.texto + "</p>"; // admite <br> y emojis
       abrirVentana(html, false);
+    }
+
+    function mostrarBono(n, d) {
+      const texto = String(d.texto || "").trim();
+      const esNumero = /^[\d\s.\-]+$/.test(texto);
+      const serie = "Nº " + String(n).padStart(3, "0");
+      let barras = "";
+      for (let i = 0; i < 34; i++) barras += '<i style="width:' + (1 + ((i * 7 + n * 3) % 4)) + 'px"></i>';
+      const html =
+        '<button class="cerrar" aria-label="Cerrar">✕</button>' +
+        '<div class="ticket">' +
+          '<div class="ticket-talon"><span>BONO</span><span>' + serie + '</span></div>' +
+          '<div class="ticket-cuerpo">' +
+            '<p class="ticket-cabecera">★ ' + n + ' de diciembre ★</p>' +
+            '<p class="ticket-vale">VALE POR</p>' +
+            (esNumero ? '<p class="ticket-numero">' + escapar(texto) + '</p>'
+                      : '<p class="ticket-texto">' + escapar(texto) + '</p>') +
+            '<div class="ticket-barras">' + barras + '</div>' +
+            '<p class="ticket-letra">Válido para una sola persona (tú) · Sin caducidad · Intransferible</p>' +
+          '</div>' +
+        '</div>';
+      abrirVentana(html, false, "con-ticket");
     }
 
     function mostrarAviso(titulo, texto) {
@@ -408,9 +489,9 @@
         escapar(titulo) + "</h2><p>" + escapar(texto) + "</p>", true);
     }
 
-    function abrirVentana(html, esAviso) {
+    function abrirVentana(html, esAviso, extra) {
       const t = $("tarjeta");
-      t.className = "tarjeta" + (esAviso ? " aviso" : "");
+      t.className = "tarjeta" + (esAviso ? " aviso" : "") + (extra ? " " + extra : "");
       t.innerHTML = html;
       $("velo").classList.add("visible");
       t.querySelector(".cerrar").addEventListener("click", cerrarVentana);

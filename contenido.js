@@ -1,14 +1,14 @@
 // =====================================================================
 //  CONTENIDO DEL CALENDARIO  (edita solo este archivo)
 // ---------------------------------------------------------------------
-//  Cada día puede tener:
-//    titulo : texto grande de arriba
-//    texto  : mensaje (puedes usar <br> para saltos de línea)
-//    imagen : ruta a una foto, p. ej. "fotos/dia01.jpg"
-//    youtube: el código de un vídeo de YouTube, p. ej. "dQw4w9WgXcQ"
-//             (lo que va después de "watch?v=" en el enlace)
-//    video  : ruta a un vídeo corto, p. ej. "videos/dia05.mp4"
-//  Puedes combinar: una foto + texto, un vídeo + texto, etc.
+//  Tipos de casilla (campo "tipo"):
+//    "video"  : archivo: "multimedia/1.mp4"   + texto (la anotación)
+//    "foto"   : archivo: "multimedia/3.jpg"   + texto (la anotación)
+//    "bono"   : texto  -> sale como un ticket. Si el texto es solo un
+//               número (p. ej. "5261"), sale en grande como número.
+//    "dato"   : texto  -> "¿Sabías que…?"
+//    "chiste" : texto  -> "Chiste malo del día"
+//  Opcional: youtube: "código" en lugar de archivo, para un vídeo de YouTube.
 // =====================================================================
 
 window.CALENDARIO = {
@@ -21,29 +21,29 @@ window.CALENDARIO = {
   abrirTodas: true,
 
   dias: {
-    1:  { titulo: "¡Arranca la Navidad!", texto: "Durante 24 días vas a tener una sorpresita cada mañana.<br>Hoy solo una regla: prohibido abrir las casillas del futuro. 😇" },
-    2:  { titulo: "Vale por…", texto: "…un desayuno en la cama este fin de semana. Canjeable sin fecha de caducidad (bueno, hasta el día 24)." },
-    3:  { titulo: "Cosas que me encantan de ti (1/3)", texto: "Cómo te ríes de tus propios chistes antes de terminar de contarlos." },
-    4:  { titulo: "Chiste malo del día", texto: "¿Qué le dice un árbol de Navidad a otro?<br><br>¡Déjate de bolas!" },
-    5:  { titulo: "Reto navideño", texto: "Hoy tienes que mandarme un audio cantando un villancico. Entero. Con sentimiento." },
-    6:  { titulo: "Nuestro primer recuerdo", texto: "Aquí va una foto nuestra (¡cámbiala en contenido.js!)." },
-    7:  { titulo: "Vale por…", texto: "…una tarde de peli y manta. Tú eliges la peli (aunque sea la de siempre)." },
-    8:  { titulo: "Pregunta trampa", texto: "Si fuéramos dos adornos del árbol, ¿cuáles seríamos? Respuesta obligatoria esta noche." },
-    9:  { titulo: "Cosas que me encantan de ti (2/3)", texto: "Que siempre sabes cuándo necesito un abrazo, incluso antes que yo." },
-    10: { titulo: "Plan sorpresa", texto: "Esta noche te recojo. Ropa de abrigo. No hagas preguntas. 🧣" },
-    11: { titulo: "Chiste malo del día", texto: "¿Por qué Papá Noel no tiene hijos?<br><br>Porque solo viene una vez al año. 🙈" },
-    12: { titulo: "Canción del día", texto: "Ponte esta canción y piensa en mí. (Cambia el vídeo en contenido.js)." },
-    13: { titulo: "Vale por…", texto: "…un masaje de 20 minutos. Cronometrados. Bueno, 25." },
-    14: { titulo: "Ecuador del calendario", texto: "Ya llevas 14 sorpresas. Quedan 10. Y yo sigo igual de pillado/a por ti." },
-    15: { titulo: "Reto navideño", texto: "Hoy decoramos algo de casa juntos con lo más hortera que encontremos." },
-    16: { titulo: "Lo que más quiero hacer contigo en 2027", texto: "Un viaje. A donde tú digas. Empieza a pensar destinos. ✈️" },
-    17: { titulo: "Cosas que me encantan de ti (3/3)", texto: "Todo lo demás. Ya no cabía en tres casillas." },
-    18: { titulo: "Chiste malo del día", texto: "¿Cómo se llama el primo vegetariano de Papá Noel?<br><br>Papá Nabo." },
-    19: { titulo: "Vale por…", texto: "…una cena hecha por mí. Con postre. Y fregando yo después." },
-    20: { titulo: "Foto favorita", texto: "Mi foto favorita de este año contigo (cámbiala en contenido.js)." },
-    21: { titulo: "El día más corto del año", texto: "Hoy hay menos horas de luz, así que tendremos que ponerle más amor. 💡" },
-    22: { titulo: "¿Nos ha tocado la lotería?", texto: "Da igual lo que salga hoy: el premio gordo ya me tocó contigo. 🎟️" },
-    23: { titulo: "Último reto", texto: "Esta noche, chocolate caliente y me cuentas tu recuerdo favorito de estas navidades." },
-    24: { titulo: "¡Nochebuena! 🎄", texto: "Gracias por estos 24 días y por todos los demás.<br>Te quiero muchísimo. ¡Feliz Navidad!" }
+    1:  { tipo: "video",  archivo: "multimedia/1.mp4",  texto: "Explicación" },
+    2:  { tipo: "bono",   texto: "Te dejo gili gili 10 segundos" },
+    3:  { tipo: "foto",   archivo: "multimedia/3.jpg",  texto: "MAGAAAA" },
+    4:  { tipo: "video",  archivo: "multimedia/4.mp4",  texto: "Recuerdo de Tarragona" },
+    5:  { tipo: "bono",   texto: "Tomo yo una decisión (lo que tú quieras)" },
+    6:  { tipo: "dato",   texto: "Los gatos no identifican el sabor dulce." },
+    7:  { tipo: "video",  archivo: "multimedia/7.mp4",  texto: "Recuerdo de Bélgica" },
+    8:  { tipo: "foto",   archivo: "multimedia/8.jpg",  texto: "MI MADRIDISTA" },
+    9:  { tipo: "bono",   texto: "Vemos un musical" },
+    10: { tipo: "foto",   archivo: "multimedia/10.jpg", texto: "Por más disfraces juntos" },
+    11: { tipo: "dato",   texto: "El país más antiguo del que se tiene registro es San Marino y se encuentra en Europa. Fue constituido en el año 301 d.C." },
+    12: { tipo: "bono",   texto: "Te dejo cocinar 1 noche" },
+    13: { tipo: "video",  archivo: "multimedia/13.mp4", texto: "Recuerdo de Escocia" },
+    14: { tipo: "foto",   archivo: "multimedia/14.jpg", texto: "Aguacate" },
+    15: { tipo: "chiste", texto: "¿Cómo se despiden los químicos?<br><br>Ácido un placer." },
+    16: { tipo: "dato",   texto: "En España hay un bar por cada 75 personas." },
+    17: { tipo: "video",  archivo: "multimedia/17.mp4", texto: "Recuerdo de Maastricht" },
+    18: { tipo: "chiste", texto: "¿De dónde sale la porcelana?<br><br>De las porceovejas." },
+    19: { tipo: "foto",   archivo: "multimedia/19.jpg", texto: "Por más aventuras a tu lado" },
+    20: { tipo: "chiste", texto: "Iba a contar un chiste sobre sodio…<br><br>pero Na." },
+    21: { tipo: "foto",   archivo: "multimedia/21.jpg", texto: "Gracias por apoyarme en todo siempre" },
+    22: { tipo: "bono",   texto: "Hoy te invito a sushi" },
+    23: { tipo: "bono",   texto: "Hoy te debo unos churros" },
+    24: { tipo: "bono",   texto: "5261" }
   }
 };
