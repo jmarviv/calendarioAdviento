@@ -173,6 +173,8 @@
     content: "🔒"; position: absolute; font-size: .9rem; right: -10px; bottom: -6px;
   }
   .casilla.abierta .puerta { transform: rotateY(-105deg); pointer-events: none; }
+  .casilla.derecha .puerta { transform-origin: right center; }
+  .casilla.derecha.abierta .puerta { transform: rotateY(105deg); }
   .casilla.tiembla { animation: tiembla .4s; }
   @keyframes tiembla {
     20% { translate: -6px 0; } 40% { translate: 6px 0; }
@@ -339,7 +341,6 @@
 
   <footer>🎅 Una casilla al día. Las de días pasados se pueden volver a abrir. 🎅</footer>
 
-  <button class="musica" id="musica" aria-label="Activar música">🔔</button>
 
   <div class="velo" id="velo" role="dialog" aria-modal="true">
     <div class="tarjeta" id="tarjeta"></div>
@@ -402,6 +403,17 @@
       b.addEventListener("click", () => tocar(b, n));
       $("calendario").appendChild(b);
     });
+
+    // Las cajas pegadas al borde derecho se abren hacia la derecha
+    function marcarDerecha() {
+      document.querySelectorAll(".casilla").forEach((c) => {
+        const r = c.offsetLeft + c.offsetWidth;
+        const cont = $("calendario");
+        c.classList.toggle("derecha", Math.abs(cont.clientWidth - parseFloat(getComputedStyle(cont).paddingRight) - r) < 4);
+      });
+    }
+    marcarDerecha();
+    window.addEventListener("resize", marcarDerecha);
 
     function emojiDia(n) {
       const e = ["🎁", "🎄", "⭐", "🦌", "⛄", "🔔", "🍪", "🧦", "🎅", "❄️", "🕯️", "🍭"];
@@ -495,10 +507,16 @@
       t.innerHTML = html;
       $("velo").classList.add("visible");
       t.querySelector(".cerrar").addEventListener("click", cerrarVentana);
+      t.querySelectorAll("video").forEach((v) => {
+        v.addEventListener("play", () => musica.pausar());
+        v.addEventListener("pause", () => musica.seguir());
+        v.addEventListener("ended", () => musica.seguir());
+      });
     }
     function cerrarVentana() {
       $("velo").classList.remove("visible");
       $("tarjeta").innerHTML = ""; // detiene vídeos
+      musica.seguir();
     }
     $("velo").addEventListener("click", (e) => { if (e.target === $("velo")) cerrarVentana(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarVentana(); });
@@ -676,46 +694,96 @@
       precarga.src = ELFO;
     }
 
-    // Música: Jingle Bells en bucle con sonido de juguete (Web Audio)
-    let ctx = null, sonando = false, temporizador = null;
-    const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77, c: 1046.5, g: 392 };
-    const melodia = [
-      ["E",1],["E",1],["E",2],["E",1],["E",1],["E",2],["E",1],["G",1],["C",1.5],["D",.5],["E",4],
-      ["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],
-      ["E",1],["D",1],["D",1],["E",1],["D",2],["G",2],
-      ["E",1],["E",1],["E",2],["E",1],["E",1],["E",2],["E",1],["G",1],["C",1.5],["D",.5],["E",4],
-      ["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],
-      ["G",1],["G",1],["F",1],["D",1],["C",4]
+    // ================= MÚSICA (siempre sonando) =================
+    // Los navegadores no dejan sonar nada hasta que se toca la pantalla,
+    // así que arranca con el primer toque y ya no se puede parar.
+    const CANCIONES = [
+      { nombre: "Jingle Bells", pulso: 0.21, notas: [
+        ["E5",1],["E5",1],["E5",2],["E5",1],["E5",1],["E5",2],["E5",1],["G5",1],["C5",1.5],["D5",.5],["E5",4],
+        ["F5",1],["F5",1],["F5",1.5],["F5",.5],["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5],
+        ["E5",1],["D5",1],["D5",1],["E5",1],["D5",2],["G5",2],
+        ["E5",1],["E5",1],["E5",2],["E5",1],["E5",1],["E5",2],["E5",1],["G5",1],["C5",1.5],["D5",.5],["E5",4],
+        ["F5",1],["F5",1],["F5",1.5],["F5",.5],["F5",1],["E5",1],["E5",1],["E5",.5],["E5",.5],
+        ["G5",1],["G5",1],["F5",1],["D5",1],["C5",4]
+      ]},
+      { nombre: "We Wish You a Merry Christmas", pulso: 0.3, notas: [
+        ["D5",1],
+        ["G5",1],["G5",.5],["A5",.5],["G5",.5],["F#5",.5],["E5",1],["E5",1],["E5",1],
+        ["A5",1],["A5",.5],["B5",.5],["A5",.5],["G5",.5],["F#5",1],["D5",1],["D5",1],
+        ["B5",1],["B5",.5],["C6",.5],["B5",.5],["A5",.5],["G5",1],["E5",1],["D5",.5],["D5",.5],
+        ["E5",1],["A5",1],["F#5",1],["G5",2],[null,1]
+      ]},
+      { nombre: "Noche de paz", pulso: 0.26, notas: [
+        ["G5",1.5],["A5",.5],["G5",1],["E5",3],["G5",1.5],["A5",.5],["G5",1],["E5",3],
+        ["D6",2],["D6",1],["B5",3],["C6",2],["C6",1],["G5",3],
+        ["A5",2],["A5",1],["C6",1.5],["B5",.5],["A5",1],["G5",1.5],["A5",.5],["G5",1],["E5",3],
+        ["A5",2],["A5",1],["C6",1.5],["B5",.5],["A5",1],["G5",1.5],["A5",.5],["G5",1],["E5",3],
+        ["D6",2],["D6",1],["F6",1.5],["D6",.5],["B5",1],["C6",3],["E6",3],
+        ["C6",1.5],["G5",.5],["E5",1],["G5",1.5],["F5",.5],["D5",1],["C5",6]
+      ]}
     ];
-    const pulso = 0.22;
-    function tocarMelodia() {
-      let t = ctx.currentTime + 0.05;
-      melodia.forEach(([nota, dur]) => {
-        const f = N[nota];
-        [1, 2].forEach((mult, k) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = k ? "sine" : "square";
-          o.frequency.value = f * mult;
-          g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(k ? 0.03 : 0.06, t + 0.01);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur * pulso * 0.95);
-          o.connect(g).connect(ctx.destination);
-          o.start(t); o.stop(t + dur * pulso);
-        });
-        t += dur * pulso;
-      });
-      const total = melodia.reduce((a, [, d]) => a + d, 0) * pulso;
-      temporizador = setTimeout(() => { if (sonando) tocarMelodia(); }, (total + 0.6) * 1000);
+    function frecuencia(nota) {
+      const m = /^([A-G])(#?)(\d)$/.exec(nota);
+      const base = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0);
+      return 440 * Math.pow(2, (base + (Number(m[3]) - 4) * 12) / 12);
     }
-    $("musica").addEventListener("click", () => {
-      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-      sonando = !sonando;
-      $("musica").classList.toggle("sonando", sonando);
-      $("musica").textContent = sonando ? "🎶" : "🔔";
-      $("musica").setAttribute("aria-label", sonando ? "Parar música" : "Activar música");
-      if (sonando) { ctx.resume(); tocarMelodia(); }
-      else { clearTimeout(temporizador); ctx.close(); ctx = null; }
-    });
+    const musica = (function () {
+      let ctx = null, maestro = null, cancion = 0, pausada = false;
+      function tocar() {
+        const c = CANCIONES[cancion % CANCIONES.length];
+        cancion++;
+        let t = ctx.currentTime + 0.1, ultimo = null;
+        c.notas.forEach(([nota, dur]) => {
+          const largo = dur * c.pulso;
+          if (nota) {
+            const f = frecuencia(nota);
+            [[1, "square", 0.05], [2, "sine", 0.025], [0.5, "triangle", 0.04]].forEach(([mult, tipo, vol]) => {
+              const o = ctx.createOscillator(), g = ctx.createGain();
+              o.type = tipo; o.frequency.value = f * mult;
+              g.gain.setValueAtTime(0, t);
+              g.gain.linearRampToValueAtTime(vol, t + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.001, t + largo * 0.95);
+              o.connect(g).connect(maestro);
+              o.start(t); o.stop(t + largo);
+              ultimo = o;
+            });
+          }
+          t += largo;
+        });
+        // cascabeles de fondo
+        for (let b = ctx.currentTime + 0.1; b < t; b += c.pulso * 2) cascabel(b);
+        // al acabar, pausa cortita y la siguiente canción
+        const fin = ctx.createOscillator(); const silencio = ctx.createGain(); silencio.gain.value = 0;
+        fin.connect(silencio).connect(maestro); fin.start(t); fin.stop(t + 1.2);
+        fin.onended = tocar;
+      }
+      function cascabel(t) {
+        const ruido = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+        const d = ruido.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+        const s = ctx.createBufferSource(); s.buffer = ruido;
+        const filtro = ctx.createBiquadFilter(); filtro.type = "highpass"; filtro.frequency.value = 6000;
+        const g = ctx.createGain(); g.gain.value = 0.05;
+        s.connect(filtro).connect(g).connect(maestro); s.start(t);
+      }
+      function arrancar() {
+        if (ctx) { if (!pausada) ctx.resume(); return; }
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        maestro = ctx.createGain(); maestro.gain.value = 0.9; maestro.connect(ctx.destination);
+        ctx.resume();
+        tocar();
+      }
+      ["pointerdown", "touchstart", "keydown", "click"].forEach((ev) =>
+        document.addEventListener(ev, arrancar, { passive: true }));
+      document.addEventListener("visibilitychange", () => {
+        if (!ctx) return;
+        if (document.hidden) ctx.suspend(); else if (!pausada) ctx.resume();
+      });
+      return {
+        pausar() { pausada = true; if (ctx) ctx.suspend(); },
+        seguir() { pausada = false; if (ctx && !document.hidden) ctx.resume(); }
+      };
+    })();
   })();
   </script>
 </body>

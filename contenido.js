@@ -18,7 +18,7 @@ window.CALENDARIO = {
   //   true  = se pueden abrir TODAS las casillas (para probar y toquetear)
   //   false = solo se abre la de hoy y las de días anteriores
   // ¡Acuérdate de ponerlo en false antes de mandarle el enlace!
-  abrirTodas: true,
+  abrirTodas: false,
 
   dias: {
     1:  { tipo: "video",  archivo: "multimedia/1.mp4",  texto: "Explicación" },
@@ -34,7 +34,7 @@ window.CALENDARIO = {
     11: { tipo: "dato",   texto: "El país más antiguo del que se tiene registro es San Marino y se encuentra en Europa. Fue constituido en el año 301 d.C." },
     12: { tipo: "bono",   texto: "Te dejo cocinar 1 noche" },
     13: { tipo: "video",  archivo: "multimedia/13.mp4", texto: "Recuerdo de Escocia" },
-    14: { tipo: "foto",   archivo: "multimedia/14.jpg", texto: "Aguacate" },
+    14: { tipo: "foto",   archivo: "multimedia/14.jpg", texto: "Aguacate: ¿a que no te lo esperabas?" },
     15: { tipo: "chiste", texto: "¿Cómo se despiden los químicos?<br><br>Ácido un placer." },
     16: { tipo: "dato",   texto: "En España hay un bar por cada 75 personas." },
     17: { tipo: "video",  archivo: "multimedia/17.mp4", texto: "Recuerdo de Maastricht" },
